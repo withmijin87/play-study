@@ -34,7 +34,17 @@ async function lgRetry(fn){
   try{ return await fn(); }
   catch(e){ if(e && (e.code==='auth/network-request-failed' || e.code==='auth/internal-error')){ await new Promise(function(r){ setTimeout(r,800); }); return await fn(); } throw e; }
 }
+/* 처음 열었을 때 로그인 안 되어 있으면 로그인 창 (탭당 한 번, 당첨 증서 화면 제외) */
+var LG_ASKED=false;
+function lgAutoAsk(u){
+  if(LG_ASKED) return; LG_ASKED=true;
+  if(u || /[?&]win=/.test(location.search)) return;
+  try{ if(sessionStorage.getItem('lg_asked')) return; sessionStorage.setItem('lg_asked','1'); }catch(e){}
+  if($('start').hidden) return;
+  openLogin();
+}
 async function onUser(u){
+  lgAutoAsk(u);
   FB.user=u; FB.bests={};
   if(!u){ FB.name=''; FB.isAdmin=false; }
   renderAcct();   /* 로그인되자마자 화면에 먼저 표시 (나머지는 뒤에서 불러옴) */

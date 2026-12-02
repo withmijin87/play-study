@@ -3,7 +3,7 @@
    - css/js(?v=): 저장본 먼저 (버전이 바뀌면 새로 받음)
    - 그림/소리: 한 번 받으면 저장해 두고 다시 씀 (오프라인 가능)
    - Firebase 로그인·DB 요청은 건드리지 않음 */
-var V = '14';
+var V = '15';
 var CORE = 'ps-core-v' + V, MEDIA = 'ps-media-v1', LIB = 'ps-lib-v1';
 var CORE_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png',
   'css/style.css?v=' + V,
