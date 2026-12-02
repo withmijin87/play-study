@@ -555,3 +555,4 @@ button.acct-btn.rv-go{height:44px;background:#7b4fd6!important;border-color:#5b3
 @keyframes rushHit{0%{background:#9be7b4}100%{background:#fff7e0}}
 @keyframes rushMiss{0%,100%{transform:none;background:#fff7e0}25%{transform:translateX(-6px);background:#ffc9c4}75%{transform:translateX(6px)}}
 .rush-tip{margin:0;text-align:center;font-size:14px;color:#7a1d1b}
+.app-ver{text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:-4px}
