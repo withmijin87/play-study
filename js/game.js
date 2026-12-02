@@ -307,8 +307,9 @@ function newGame(){
     world:{steps:makeSteps(80), camF:0, camX:0, p:{x:0,f:0,jump:0,face:1,mood:'',rot:0}},
     floor:0, time:100, combo:0, maxCombo:0, wrong:[], q:null, locked:false, over:false,
     anim:null, lastTs:0, pauseUntil:0, falling:null, token:(G?G.token:0)+1,
-    mode:cfg.game, lives:3, blocks:[], sway:{a:0,v:0}, collapse:null, cam:0
+    mode:cfg.game, lives:3, blocks:[], sway:{a:0,v:0}, collapse:null, cam:0, rush:null, rushFloors:0
   };
+  rushUI(false);
   $('floorN').textContent='0'; $('combo').textContent=''; $('bannerBox').innerHTML='';
   var tw=cfg.game==='tower'; $('gauge').hidden=tw; $('tHearts').hidden=!tw; drawTHearts(3);
   invReset(cfg.game); rvStart();
@@ -749,7 +750,8 @@ function pick(ok, btn){
     G.time = Math.min(100, G.time + 26 + Math.min(10, G.combo));
     G.mode==='tower' ? towerAdd() : climb();
     if(G.combo>=3){ var c=$('combo'); c.textContent=G.combo+' COMBO!'; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
-    setTimeout(function(){ if(tk===G.token && !G.over) nextQ(); }, 380);
+    var goRush = G.mode==='stairs' && G.combo%RUSH_EVERY===0;
+    setTimeout(function(){ if(tk===G.token && !G.over){ goRush ? rushStart() : nextQ(); } }, 380);
   }else{
     btn.classList.add('ng'); sfx('ng'); rvWrong(G.kind, isM?mq:w);
     G.combo=0; $('combo').textContent='';
@@ -832,6 +834,47 @@ function climb(){
   G.anim={from:from,to:to,t0:performance.now(),dur:170};
   if(G.floor%10===0){ sfx('lvl'); banner(G.floor+'층 돌파!'); }
 }
+/* ---------- 🏃 질주 타임 (무한계단 전용): 콤보 10마다 문제 없이 몇 초 동안 계단만 오르기 ---------- */
+var RUSH_EVERY=10, RUSH_MS=6000;
+function rushUI(on){
+  var q=$('quiz'), r=$('rush'); if(!q||!r) return;
+  if(on){ r.style.minHeight=q.offsetHeight+'px'; q.hidden=true; r.hidden=false; }
+  else { r.hidden=true; q.hidden=false; }
+}
+function rushStart(){
+  var now=performance.now();
+  G.rush={end:now+RUSH_MS, n:0, stun:0}; G.locked=true; G.anim=null;
+  $('rushN').textContent='+0층'; $('rushBar').style.width='100%'; $('rushT').textContent=Math.ceil(RUSH_MS/1000);
+  rvTag(false); rushUI(true);
+  banner('🏃 질주 타임!'); sfx('lvl'); buzz([40,30,40]);
+}
+function rushTap(d){
+  if(!G || !G.rush || G.over) return;
+  var now=performance.now(); if(now<G.rush.stun) return;
+  var st=G.world.steps; if(st.length<G.floor+3) extendSteps(st, G.floor+60);
+  var dir=st[G.floor+1].x-st[G.floor].x;
+  var btn=document.querySelector('.rush-b[data-d="'+d+'"]');
+  if(d===dir){
+    climb(); G.rush.n++; G.rushFloors++; G.anim.dur=110;
+    $('rushN').textContent='+'+G.rush.n+'층';
+    if(btn){ btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit'); }
+    sfx('pop');
+  }else{
+    G.rush.stun=now+350; G.world.p.face=d; G.world.p.mood='sad';
+    setTimeout(function(){ if(G && G.rush) G.world.p.mood=''; }, 350);
+    if(btn){ btn.classList.remove('miss'); void btn.offsetWidth; btn.classList.add('miss'); }
+    sfx('ng'); buzz(30);
+  }
+}
+function rushEnd(){
+  var n=G.rush.n; G.rush=null; G.world.p.mood='';
+  rushUI(false); banner(n ? '🏃 질주 '+n+'층!' : '질주 끝!');
+  G.time=Math.max(G.time, 60);
+  G.locked=false; nextQ(); G.lastTs=performance.now();
+}
+document.querySelectorAll('.rush-b').forEach(function(b){
+  b.addEventListener('pointerdown', function(e){ e.preventDefault(); rushTap(+b.dataset.d); });
+});
 function banner(t){ var b=document.createElement('div'); b.className='banner'; b.textContent=t; $('bannerBox').innerHTML=''; $('bannerBox').appendChild(b); }
 
 function loop(ts){
@@ -845,7 +888,11 @@ function loop(ts){
     if(tk===G.token && !$('game').hidden) requestAnimationFrame(loop);
     return;
   }
-  if(!G.over){
+  if(G.rush && !G.over){
+    var left=Math.max(0, G.rush.end-ts);
+    $('rushBar').style.width=(left/RUSH_MS*100)+'%'; $('rushT').textContent=Math.ceil(left/1000);
+    if(left<=0) rushEnd();
+  }else if(!G.over){
     if(ts>G.pauseUntil && !G.locked) G.time -= drainRate()*dt;
     else if(ts>G.pauseUntil && G.locked) G.time -= drainRate()*dt*0.3;
     if(G.time<=0){ G.time=0; gameOver(); }
@@ -881,6 +928,7 @@ function gameOver(){
   document.querySelectorAll('.ans').forEach(function(b){ b.disabled=true; });
 }
 function finish(){
+  rushUI(false);
   var best=getBest(), rec = G.floor>best && G.floor>0;
   if(rec) setBest(G.floor);
   rvFlush(); rvResult();
@@ -890,6 +938,7 @@ function finish(){
   $('resFloor').innerHTML = G.floor+'<small>층</small>';
   $('resSub').textContent = rec ? '새로운 최고 기록이에요! 🎉' : '최고 기록 '+Math.max(best,G.floor)+'층 · 최대 콤보 '+G.maxCombo;
   if(rec) $('resSub').textContent += ' · 최대 콤보 '+G.maxCombo;
+  if(G.rushFloors) $('resSub').textContent += ' · 🏃 질주 '+G.rushFloors+'층';
   var w=$('wrongs'); w.innerHTML='';
   var isM=G.kind!=='word';
   $('wrongsT').textContent = G.wrong.length ? (isM ? '틀린 문제와 정답' : '틀린 단어 (누르면 소리가 나와요)') : (isM ? '한 문제도 안 틀리고 올라갔어요!' : '틀린 단어 없이 올라갔어요!');
@@ -1379,6 +1428,7 @@ $('againBtn').onclick=function(){ startGame(); };
 $('homeBtn').onclick=function(){ show('start'); };
 $('quitBtn').onclick=function(){ if(G && !G.over){ G.time=0; G.lives=0; drawTHearts(0); gameOver(); } };
 document.addEventListener('keydown', function(e){
+  if(!$('game').hidden && G && G.rush){ if(e.key==='ArrowLeft') rushTap(-1); else if(e.key==='ArrowRight') rushTap(1); return; }
   if($('game').hidden || !G || G.locked) return;
   if((G.q.type===1||G.q.type===3||G.q.type===4) && /^[123]$/.test(e.key)){ var b=document.querySelectorAll('.ans')[+e.key-1]; if(b) b.click(); }
   if(G.q.type===2 && /^[a-z]$/i.test(e.key)){ var k=document.querySelector('.ans[data-k="'+e.key.toLowerCase()+'"]'); if(k) k.click(); }

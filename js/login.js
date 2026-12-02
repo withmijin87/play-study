@@ -20,25 +20,38 @@ function validBirth(b){
 }
 async function doLogin(name, birth, age){
   var h=await sha(name+'|'+birth), email='u'+h.slice(0,28)+'@play-study.app', pw='ps-'+birth+'!';
-  try{ var cr=await FB.auth.signInWithEmailAndPassword(email,pw); FB.name=name; FB.db.doc('users/'+cr.user.uid).set({birth:birth, age:age},{merge:true}).catch(function(){}); }
+  FB.name=name;
+  try{ var cr=await lgRetry(function(){ return FB.auth.signInWithEmailAndPassword(email,pw); }); FB.db.doc('users/'+cr.user.uid).set({birth:birth, age:age},{merge:true}).catch(function(){}); }
   catch(e){
     if(['auth/invalid-credential','auth/user-not-found','auth/invalid-login-credentials','auth/wrong-password'].indexOf(e.code)<0) throw e;
-    var c=await FB.auth.createUserWithEmailAndPassword(email,pw);
+    var c=await lgRetry(function(){ return FB.auth.createUserWithEmailAndPassword(email,pw); });
     await FB.db.doc('users/'+c.user.uid).set({name:name, birth:birth, age:age, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     FB.name=name; FB.isNew=true;
   }
 }
+/* 일시적인 네트워크 오류(아이폰에서 자주 남)는 한 번 더 시도 */
+async function lgRetry(fn){
+  try{ return await fn(); }
+  catch(e){ if(e && (e.code==='auth/network-request-failed' || e.code==='auth/internal-error')){ await new Promise(function(r){ setTimeout(r,800); }); return await fn(); } throw e; }
+}
 async function onUser(u){
   FB.user=u; FB.bests={};
+  if(!u){ FB.name=''; FB.isAdmin=false; }
+  renderAcct();   /* 로그인되자마자 화면에 먼저 표시 (나머지는 뒤에서 불러옴) */
   if(u){
-    try{
-      var d=await FB.db.doc('users/'+u.uid).get(); if(d.exists && d.data().name) FB.name=d.data().name;
-      var qs=await FB.db.collection('users/'+u.uid+'/scores').get(); qs.forEach(function(x){ FB.bests[x.id]=x.data(); });
-      try{ var ad=await FB.db.doc('admins/'+u.uid).get(); FB.isAdmin=ad.exists; }catch(e){ FB.isAdmin=false; }
-    }catch(e){}
-  }else{ FB.name=''; FB.isAdmin=false; }
-  if(typeof evLoad==='function') await evLoad();
-  if(typeof rvLoad==='function') await rvLoad();
+    var r=await Promise.all([
+      FB.db.doc('users/'+u.uid).get().catch(function(){ return null; }),
+      FB.db.collection('users/'+u.uid+'/scores').get().catch(function(){ return null; }),
+      FB.db.doc('admins/'+u.uid).get().catch(function(){ return null; })
+    ]);
+    if(FB.user!==u) return;
+    if(r[0] && r[0].exists && r[0].data().name) FB.name=r[0].data().name;
+    if(r[1]) r[1].forEach(function(x){ FB.bests[x.id]=x.data(); });
+    FB.isAdmin=!!(r[2] && r[2].exists);
+    renderAcct();
+  }
+  await Promise.all([typeof evLoad==='function'?evLoad():0, typeof rvLoad==='function'?rvLoad():0]);
+  if(FB.user!==u) return;
   if(u && FB.pending){ var pd=FB.pending; FB.pending=null; saveScore(pd[0],pd[1],pd[2],pd[3],true); }
   renderAcct(); if(!$('start').hidden) syncKind();
 }
@@ -47,7 +60,7 @@ function renderAcct(){
   $('acctName').textContent = on ? (FB.isAdmin?'👑 ':'👤 ')+(FB.name||'친구')+' 님'+(FB.isAdmin?' (관리자)':'') : '👤 손님 (기록은 이 기기에만)';
   $('skin').hidden = FB.ok && !FB.isAdmin;
   $('btnStats').hidden = !(on && FB.isAdmin);
-  $('btnLogin').textContent = on ? '로그아웃' : '로그인';
+  if(!$('btnLogin').dataset.sure) $('btnLogin').textContent = on ? '로그아웃' : '로그인';
   $('btnRec').hidden = !on;
 }
 function saveScore(game, kind, score, wrong, noStat){
@@ -75,7 +88,14 @@ function openLogin(){
   if(FB.ok && !sv) setTimeout(function(){ try{ $('lgName').focus(); }catch(e){} }, 50);
 }
 document.querySelectorAll('#lgAges button').forEach(function(b){ b.onclick=function(){ lgAge(+b.dataset.age); }; });
-$('btnLogin').onclick=function(){ if(FB.user){ FB.auth.signOut(); return; } openLogin(); };
+$('btnLogin').onclick=function(){
+  var b=$('btnLogin');
+  if(FB.user){
+    if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='정말 로그아웃?'; clearTimeout(b._t); b._t=setTimeout(function(){ delete b.dataset.sure; renderAcct(); }, 3000); return; }
+    delete b.dataset.sure; clearTimeout(b._t); FB.auth.signOut(); return;
+  }
+  openLogin();
+};
 $('lgCancel').onclick=function(){ $('loginModal').hidden=true; };
 function lgFillDays(){
   var m=+$('lgMon').value, cur=$('lgDay').value, n=m?new Date(2024,m,0).getDate():31, h='<option value="">일</option>';
@@ -96,6 +116,8 @@ $('lgMon').onchange=lgFillDays; lgFillDays();
 $('lgBdSw').onclick=function(){ var t=!$('lgBirth').hidden; lgBdMode(!t); };
 $('lgBirth').addEventListener('input', function(){ this.value=this.value.replace(/\D/g,'').slice(0,8); });
 $('lgGo').onclick=async function(){
+  /* 아이폰 한글 키보드: 마지막 글자 조합이 끝나도록 입력칸에서 먼저 빠져나옴 */
+  if(document.activeElement && document.activeElement.blur){ document.activeElement.blur(); await new Promise(function(r){ setTimeout(r,60); }); }
   var name=$('lgName').value.trim().replace(/\s+/g,''), birth=lgGetBirth(), age=+$('lgAges').dataset.age||0;
   if(!name){ $('lgErr').textContent='이름을 써 주세요.'; return; }
   if(!validBirth(birth)){ $('lgErr').textContent = $('lgBirth').hidden ? '생일의 월과 일을 골라 주세요.' : '생일을 숫자로 써 주세요. 예) 2월 28일 → 0228'; return; }
@@ -104,7 +126,13 @@ $('lgGo').onclick=async function(){
   try{ await doLogin(name,birth,age); FB.age=age; statInc('logins'); $('loginModal').hidden=true;
     try{ if($('lgRemember').checked) localStorage.setItem(LG_KEY, JSON.stringify({n:name,b:birth,a:age})); else { localStorage.removeItem(LG_KEY); $('lgName').value=''; $('lgBirth').value=''; lgSetBirth(''); } }catch(e){}
     if(FB.isNew){ FB.isNew=false; renderAcct(); } }
-  catch(e){ $('lgErr').textContent='로그인하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. ('+(e.code||'오류')+')'; }
+  catch(e){
+    var c=e&&e.code||'', m='로그인하지 못했어요. 다시 한 번 눌러 주세요.';
+    if(c==='auth/network-request-failed') m='인터넷이 불안정해요. 와이파이를 확인하고 다시 눌러 주세요.';
+    else if(c==='auth/too-many-requests') m='너무 여러 번 시도했어요. 잠시(1~2분) 뒤에 다시 해 주세요.';
+    else if(c==='auth/email-already-in-use') m='이름이나 생일이 처음 가입할 때와 조금 달라요. 다시 확인해 주세요.';
+    $('lgErr').textContent=m+' ('+(c||'오류')+')';
+  }
   $('lgGo').disabled=false;
 };
 var REC_KINDS=[['word','영어'],['math','수학'],['frac','분수'],['clock','시계'],['money','돈'],['length','길이'],['hanja','한자']];
