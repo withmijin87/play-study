@@ -556,3 +556,37 @@ button.acct-btn.rv-go{height:44px;background:#7b4fd6!important;border-color:#5b3
 @keyframes rushMiss{0%,100%{transform:none;background:#fff7e0}25%{transform:translateX(-6px);background:#ffc9c4}75%{transform:translateX(6px)}}
 .rush-tip{margin:0;text-align:center;font-size:14px;color:#7a1d1b}
 .app-ver{text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:-4px}
+
+/* ===== SNAKE GAME (꼬마 뱀) ===== */
+#sgame{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.slen{font-family:var(--en);font-weight:900;font-size:18px;color:var(--teal);display:flex;align-items:center;gap:2px;flex:none}
+.slen b{font-size:20px;font-variant-numeric:tabular-nums}
+.sboard{position:relative;flex:1 1 0;min-height:220px;border-radius:20px;overflow:hidden;touch-action:none;background:#e3f4dc;-webkit-user-select:none;user-select:none}
+.sboard canvas{position:absolute;left:0;top:0;display:block}
+.sboard .bnote,.sboard .bcombo,.sboard .itoast{color:#1d3b3a;text-shadow:0 0 6px #fff,0 0 3px #fff,0 2px 0 #fff}
+.sboard .bnote.stay{opacity:1;font-size:24px}
+.sfood{position:absolute;z-index:2;background:#fff;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:0 3px 0 rgba(0,0,0,.12);pointer-events:none;animation:sfIn .3s ease-out both}
+.sfood .sf-in{display:flex;align-items:center;justify-content:center;white-space:nowrap;transform-origin:center;color:#1d3b3a}
+.sfood .bl-t{font-family:var(--en);font-weight:900;line-height:1;padding:0 2px;text-align:center}
+.sfood .bl-k{font-family:var(--display);font-weight:400;line-height:1.1;font-size:20px;padding:0 2px;text-align:center}
+.sfood .bl-img{width:calc(var(--ts) * .86);height:calc(var(--ts) * .86);object-fit:contain;display:block}
+.sfood .bl-svg{width:calc(var(--ts) * .86);display:flex}
+.sfood .bl-svg svg{width:100%;height:auto}
+.sfood .frac{font-size:24px}
+.sfood .hz{font-size:36px;color:#1d3b3a}
+.sfood.heart{background:#ffe3ea;border-color:#ff8fab}
+.sfood.yum{animation:sfYum .28s ease-in forwards}
+.sfood.gone{animation:sfGone .28s ease-in forwards}
+.sfood.bad{background:#d9dee1;animation:shake .3s,sfGone .2s .25s ease-in forwards}
+@keyframes sfIn{from{transform:scale(.3);opacity:0}}
+@keyframes sfYum{to{transform:scale(1.35);opacity:0}}
+@keyframes sfGone{to{transform:scale(.4);opacity:0}}
+.spad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sp-b{height:clamp(48px,7.5dvh,60px);border-radius:16px;background:var(--panel);border:2px solid var(--line);font-size:24px;color:var(--teal);box-shadow:0 4px 0 var(--line);touch-action:none;-webkit-user-select:none;user-select:none}
+.sp-b:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+html.xm .sboard{border:2px solid var(--ink);border-radius:18px 14px 20px 12px/14px 20px 12px 18px;background:#f1e8d0}
+html.xm .sfood{border:2px solid var(--ink)!important;box-shadow:2px 2px 0 var(--ink)}
+html.xm .sfood.heart{background:#ffe3ea!important}
+html.xm .sp-b{border:2px solid var(--ink)!important;box-shadow:3px 3px 0 var(--ink)!important;border-radius:14px 10px 16px 9px/10px 16px 9px 14px!important}
+html.xm .slen{color:var(--sun)}

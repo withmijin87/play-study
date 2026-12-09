@@ -28,8 +28,8 @@ function sfx(type){
 }
 
 /* ---------- storage ---------- */
-function bestKey(k){ k=k||cfg.kind; if(cfg.game==='balloon') return 'balloonBest_'+k; if(cfg.game==='tower') return 'towerBest_'+k; if(cfg.game==='match') return 'matchBest_'+k; return k==='math' ? 'stairsBestMath' : k==='frac' ? 'stairsBestFrac' : k==='word' ? 'stairsBest' : 'stairsBest_'+k; }
-function unit(){ return cfg.game==='balloon' ? '점' : '층'; }
+function bestKey(k){ k=k||cfg.kind; if(cfg.game==='balloon') return 'balloonBest_'+k; if(cfg.game==='tower') return 'towerBest_'+k; if(cfg.game==='match') return 'matchBest_'+k; if(cfg.game==='snake') return 'snakeBest_'+k; return k==='math' ? 'stairsBestMath' : k==='frac' ? 'stairsBestFrac' : k==='word' ? 'stairsBest' : 'stairsBest_'+k; }
+function unit(){ return (cfg.game==='balloon'||cfg.game==='snake') ? '점' : '층'; }
 function fmtTime(sec){ sec=Math.round(sec); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
 function bestText(){ var b=getBest(); if(cfg.game==='match') return b ? fmtTime(b) : '-'; return b+unit(); }
 function getBest(k){
@@ -94,7 +94,7 @@ document.querySelectorAll('#flevels .tog').forEach(function(b){
   b.onclick=function(){ cfg.flv=+b.dataset.flv; document.querySelectorAll('#flevels .tog').forEach(function(x){ x.setAttribute('aria-pressed', x===b); }); };
 });
 document.querySelectorAll('.gtab').forEach(function(t){ t.onclick=function(){ cfg.game=t.dataset.g; syncKind(); }; });
-var GAMES=['stairs','balloon','tower','match'];
+var GAMES=['stairs','balloon','tower','match','snake'];
 function stepGame(d){
   var i=(GAMES.indexOf(cfg.game)+d+GAMES.length)%GAMES.length; cfg.game=GAMES[i];
   var h=document.querySelector('.hero'); h.classList.remove('slideL','slideR'); void h.offsetWidth; h.classList.add(d>0?'slideL':'slideR');
@@ -126,14 +126,15 @@ function syncKind(){
   if(gk) renderGenSet();
   var bal = cfg.game==='balloon';
   document.querySelectorAll('.gtab').forEach(function(t){ t.setAttribute('aria-selected', t.dataset.g===cfg.game); });
-  var GN={stairs:'무한계단', balloon:'풍선 터뜨리기', tower:'블록 쌓기', match:'짝 찾기'}[cfg.game];
+  var GN={stairs:'무한계단', balloon:'풍선 터뜨리기', tower:'블록 쌓기', match:'짝 찾기', snake:'꼬마 뱀'}[cfg.game];
   $('heroTitle').textContent = (gk ? gk.name.split(' ')[0]+' ' : m ? '수학 ' : fr ? '분수 ' : '영어 ') + GN;
   $('startBtn').textContent = GN+' ▶';
   $('rules').textContent = {
     stairs:'정답을 맞히면 한 칸 올라가요. 위쪽 시간 막대가 다 줄어들면 떨어져요! 틀리면 시간이 줄어들어요.',
     balloon:'정답 풍선을 눌러 터뜨려요! 틀린 풍선을 누르거나 정답 풍선이 날아가면 하트가 줄어요. ❤️ 풍선은 하트를 채워 줘요.',
     tower:'시간 제한 없이 천천히 풀어요. 맞히면 블록이 하나씩 쌓이고, 틀리면 탑이 흔들려요. 3번 틀리면 와르르 무너져요!',
-    match:'왼쪽과 오른쪽에서 짝을 하나씩 눌러 선으로 이어요. 5쌍씩 3판, 빨리 끝낼수록 좋은 기록이에요!'
+    match:'왼쪽과 오른쪽에서 짝을 하나씩 눌러 선으로 이어요. 5쌍씩 3판, 빨리 끝낼수록 좋은 기록이에요!',
+    snake:'뱀을 움직여 정답을 먹으면 몸이 길어지고, 오답을 먹으면 짧아지며 하트가 줄어요. 하트 3개를 다 잃으면 끝! 벽은 반대편으로 통과하고, 내 꼬리를 물면 하트가 줄어요.'
   }[cfg.game];
   $('wordSet').querySelectorAll('.label')[1].hidden = $('modes').hidden = cfg.game==='match';
   if(fr||gk){ $('startBtn').disabled=false; $('hint').textContent=''; $('bestTxt').textContent = bestText(); return; }
@@ -144,7 +145,7 @@ function syncKind(){
 }
 syncKind();
 
-function show(id){ ['start','game','bgame','mgame','result'].forEach(function(s){ $(s).hidden = s!==id; }); }
+function show(id){ ['start','game','bgame','mgame','sgame','result'].forEach(function(s){ $(s).hidden = s!==id; }); }
 
 /* ---------- helpers ---------- */
 function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
@@ -286,6 +287,7 @@ function heroLoop(ts){
   if(!$('start').hidden && cfg.game==='tower'){ drawHeroTower($('heroCv'), ts); }
   else if(!$('start').hidden && cfg.game==='match'){ drawHeroMatch($('heroCv'), ts); }
   else if(!$('start').hidden && cfg.game==='balloon'){ drawHeroBalloons($('heroCv'), ts); }
+  else if(!$('start').hidden && cfg.game==='snake'){ drawHeroSnake($('heroCv'), ts); }
   else if(!$('start').hidden){
     var f = Math.floor(ts/600)%40, t=(ts%600)/600;
     var a=heroWorld.steps[f], b=heroWorld.steps[f+1];
@@ -959,11 +961,11 @@ function finish(){
 /* ================= ITEMS ================= */
 var ITEM_DEF={hint:{ic:'💡',name:'힌트'}, time:{ic:'⏰',name:'시간 회복'}, heart:{ic:'❤️',name:'하트'}, shield:{ic:'🛡️',name:'방패'}};
 var INV=null;
-function invReset(game){ ['toastS','toastB'].forEach(function(id){ $(id).textContent=''; $(id).className='itoast'; }); INV={game:game, hint:game==='match'?2:1, time:0, heart:0, shield:0, shieldOn:false}; renderItems(); }
-function allowedItems(){ return {stairs:['hint','time'], tower:['hint','heart'], balloon:['hint','heart'], match:['hint']}[INV.game]; }
-function itemBoxId(){ return {stairs:'itemsS', tower:'itemsS', balloon:'itemsB', match:'itemsM'}[INV.game]; }
+function invReset(game){ ['toastS','toastB','toastSn'].forEach(function(id){ $(id).textContent=''; $(id).className='itoast'; }); INV={game:game, hint:game==='match'?2:1, time:0, heart:0, shield:0, shieldOn:false}; renderItems(); }
+function allowedItems(){ return {stairs:['hint','time'], tower:['hint','heart'], balloon:['hint','heart'], match:['hint'], snake:['hint','heart']}[INV.game]; }
+function itemBoxId(){ return {stairs:'itemsS', tower:'itemsS', balloon:'itemsB', match:'itemsM', snake:'itemsSn'}[INV.game]; }
 function renderItems(got){
-  var id=itemBoxId(); ['itemsS','itemsB','itemsM'].forEach(function(x){ if(x!==id) $(x).innerHTML=''; });
+  var id=itemBoxId(); ['itemsS','itemsB','itemsM','itemsSn'].forEach(function(x){ if(x!==id) $(x).innerHTML=''; });
   var box=$(id); box.innerHTML='';
   allowedItems().forEach(function(k){
     var n=INV[k], b=document.createElement('button');
@@ -975,7 +977,7 @@ function renderItems(got){
   });
 }
 function itemToast(t){
-  var el=$(INV.game==='balloon' ? 'toastB' : 'toastS'); if(INV.game==='match') el=$('mNote');
+  var el=$(INV.game==='balloon' ? 'toastB' : INV.game==='snake' ? 'toastSn' : 'toastS'); if(INV.game==='match') el=$('mNote');
   el.textContent=t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 function giveItem(){
@@ -1022,6 +1024,10 @@ function useItem(k){
     if(k==='hint') ok=hintBalloon();
     if(k==='heart' && B.hearts<3){ B.hearts++; drawHearts(); ok=true; }
     if(k==='shield' && !INV.shieldOn){ INV.shieldOn=true; ok=true; itemToast('🛡️ 다음 실수 한 번은 괜찮아요!'); }
+  }else if(INV.game==='snake'){
+    if(!S || S.over) return;
+    if(k==='hint') ok=hintSnake();
+    if(k==='heart' && S.hearts<3){ S.hearts++; sDrawHearts(); ok=true; }
   }else if(k==='hint'){ ok=hintMatch(); }
   if(ok){ INV[k]--; sfx('ok'); buzz(20); renderItems(); } else sfx('ng');
 }
@@ -1150,11 +1156,12 @@ $('mQuit').onclick=function(){ if(MG && !MG.over) mFinish(true); };
 
 /* ================= BALLOON GAME ================= */
 var B=null, BCOL=[['#e0605a','#f6b3ab'],['#5fa883','#bfe0cb'],['#f0c25a','#fbe6ad'],['#f6ecd2','#ffffff'],['#f2a0a0','#fde0dc'],['#9fc7e0','#e1eff6']];
-function bQuestion(){
+function bQuestion(S){
+  S=S||B;
   var q={};
   if(cfg.kind==='word'){
-    if(!B.deck.length){ B.deck=shuffle(B.pool); if(B.deck[0]===B.lastW && B.deck.length>1) B.deck.push(B.deck.shift()); }
-    var rw=rvWord(B.pool), w=rw ? rw.w : B.deck.shift(); B.lastW=w;
+    if(!S.deck.length){ S.deck=shuffle(S.pool); if(S.deck[0]===S.lastW && S.deck.length>1) S.deck.push(S.deck.shift()); }
+    var rw=rvWord(S.pool), w=rw ? rw.w : S.deck.shift(); S.lastW=w;
     var type = cfg.mode===3 ? [1,2,4][Math.floor(Math.random()*3)] : cfg.mode;
     q={word:w, type:type, key:w.w, rec:w, say:w.w, _rv:rw&&rw.it};
     if(type===1){
@@ -1171,7 +1178,7 @@ function bQuestion(){
       q.autoSay=true;
     }
   }else if(GEN[cfg.kind]){
-    var bgf=function(){ return GEN[cfg.kind]('bqm'); }, g=rvMake(cfg.kind,bgf), t3=0; while(!g._rv && B.lastG && B.lastG.text===g.text && t3++<6) g=rvMake(cfg.kind,bgf); B.lastG=g;
+    var bgf=function(){ return GEN[cfg.kind]('bqm'); }, g=rvMake(cfg.kind,bgf), t3=0; while(!g._rv && S.lastG && S.lastG.text===g.text && t3++<6) g=rvMake(cfg.kind,bgf); S.lastG=g;
     q={key:g.r, rec:g, gen:g, prompt:g.prompt, _rv:g._rv};
     q.choices=g.choices.map(function(c){
       if(c.pic) return {key:c.key, html:'<span class="bl-svg clk">'+c.html.replace('class="cpic gpic"','class="gpic" style="width:100%;height:auto"')+'</span>'};
@@ -1179,12 +1186,12 @@ function bQuestion(){
       var L=c.html.length; return {key:c.key, html:'<span class="bl-k" style="font-size:'+(L>8?15:L>6?17:L>4?20:23)+'px">'+c.html+'</span>'};
     });
   }else if(cfg.kind==='math'){
-    var m=rvMake('math',makeMath), t=0; while(!m._rv && B.lastM && B.lastM.text===m.text && t++<5) m=rvMake('math',makeMath); B.lastM=m;
+    var m=rvMake('math',makeMath), t=0; while(!m._rv && S.lastM && S.lastM.text===m.text && t++<5) m=rvMake('math',makeMath); S.lastM=m;
     q={key:String(m.r), rec:m, math:m, _rv:m._rv};
     q.prompt='<div class="expr"><span>'+m.a+'</span><span class="o">'+m.sym+'</span><span>'+m.b+'</span><span class="o">=</span><span class="qm" id="bqm">?</span></div>';
     q.choices=m.choices.map(function(v){ return {key:String(v), html:'<span class="bl-t" style="font-size:'+(String(v).length>2?28:34)+'px">'+v+'</span>'}; });
   }else{
-    var f=rvMake('frac',makeFrac), t2=0; while(!f._rv && B.lastF && B.lastF.r===f.r && t2++<5) f=rvMake('frac',makeFrac); B.lastF=f;
+    var f=rvMake('frac',makeFrac), t2=0; while(!f._rv && S.lastF && S.lastF.r===f.r && t2++<5) f=rvMake('frac',makeFrac); S.lastF=f;
     q={key:f.r, rec:f, frac:f, _rv:f._rv};
     if(f.type===3){
       q.prompt=f.promptHTML('bqm');
@@ -1256,8 +1263,8 @@ function bKill(b, fade){
   b.dead=true;
   if(fade){ b.el.classList.add('gone'); setTimeout(function(){ b.el.remove(); }, 260); } else b.el.remove();
 }
-function bShowAnswer(){
-  var q=B.q, m=$('bqm'); if(!m) return;
+function bShowAnswer(q,m){
+  q=q||B.q; m=m||$('bqm'); if(!m) return;
   m.classList.remove('ng'); m.classList.add('ok');
   if(q.gen) m.innerHTML=q.gen.ansHTML||''; else if(q.frac) m.innerHTML=(q.frac.equiv?q.frac.ansHTML:fracHTML(q.frac.k,q.frac.n)); else m.textContent = q.word ? GL(q.word) : q.key;
 }
@@ -1388,6 +1395,19 @@ function bLoop(ts){
   });
   if(!B.over && B.token===tk) requestAnimationFrame(bLoop);
 }
+function renderWrongs(kind, list){
+  var w=$('wrongs'); w.innerHTML='';
+  var isM=kind!=='word';
+  $('wrongsT').textContent = list.length ? (isM ? '틀린 문제와 정답' : '틀린 단어 (누르면 소리가 나와요)') : '하나도 안 틀렸어요!';
+  list.forEach(function(q){
+    var b=document.createElement('button');
+    if(q.recHTML){ b.className='fq'; b.innerHTML=q.recHTML; }
+    else if(q.frac){ b.className='fq'; b.innerHTML=fracSVG(q.k,q.n,q.shape)+fracHTML(q.k,q.n)+'<span>'+q.text+'</span>'; }
+    else if(isM){ b.className='mq'; b.textContent=q.text+' = '+q.r; }
+    else { b.innerHTML='<img src="'+(IMG[q.w]||'')+'" alt="">'+q.w; b.onclick=function(){ speak(q.w); }; }
+    w.appendChild(b);
+  });
+}
 function bGameOver(){
   if(B.over) return; B.over=true; sfx('fall');
   B.balloons.forEach(function(o){ if(!o.dead){ o.el.classList.add('bad'); } });
@@ -1402,17 +1422,7 @@ function bFinish(){
                           : B.correct>=20 ? '<div class="stamp"><span>참</span><em style="font-size:32px">잘했어요</em></div>' : '';
   $('resFloor').innerHTML = B.score+'<small>점</small>';
   $('resSub').textContent = (rec ? '새로운 최고 기록이에요! 🎉 · ' : '최고 기록 '+Math.max(best,B.score)+'점 · ') + '풍선 '+B.correct+'개 · 최대 콤보 '+B.maxCombo;
-  var w=$('wrongs'); w.innerHTML='';
-  var isM=B.kind!=='word';
-  $('wrongsT').textContent = B.wrong.length ? (isM ? '틀린 문제와 정답' : '틀린 단어 (누르면 소리가 나와요)') : '하나도 안 틀렸어요!';
-  B.wrong.forEach(function(q){
-    var b=document.createElement('button');
-    if(q.recHTML){ b.className='fq'; b.innerHTML=q.recHTML; }
-    else if(q.frac){ b.className='fq'; b.innerHTML=fracSVG(q.k,q.n,q.shape)+fracHTML(q.k,q.n)+'<span>'+q.text+'</span>'; }
-    else if(isM){ b.className='mq'; b.textContent=q.text+' = '+q.r; }
-    else { b.innerHTML='<img src="'+(IMG[q.w]||'')+'" alt="">'+q.w; b.onclick=function(){ speak(q.w); }; }
-    w.appendChild(b);
-  });
+  renderWrongs(B.kind, B.wrong);
   $('bestTxt').textContent = bestText();
   $('againBtn').textContent='다시 하기 ↻';
   B.token++;
@@ -1422,7 +1432,7 @@ $('bQuit').onclick=function(){ if(B && !B.over){ B.hearts=0; drawHearts(); bGame
 document.addEventListener('visibilitychange', function(){ if(B && !document.hidden){ B.lastTs=performance.now(); } });
 
 $('pic').onclick=function(){ if(G&&G.q&&G.q.w) speak(G.q.w.w); };
-function startGame(){ cfg.game==='balloon' ? newBalloon() : cfg.game==='match' ? newMatch() : newGame(); }
+function startGame(){ cfg.game==='balloon' ? newBalloon() : cfg.game==='match' ? newMatch() : cfg.game==='snake' ? newSnake() : newGame(); }
 $('startBtn').onclick=function(){ sfx('none'); startGame(); };
 $('againBtn').onclick=function(){ startGame(); };
 $('homeBtn').onclick=function(){ show('start'); };

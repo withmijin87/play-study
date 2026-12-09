@@ -95,6 +95,7 @@ function rvRight(kind, q, rvItem){
 }
 function rvToast(t){
   if(!$('game').hidden){ banner(t); return; }
+  if(!$('sgame').hidden){ sNote(t); return; }
   if(!$('bgame').hidden){ var n=$('bNote'); n.textContent=t; n.classList.remove('show'); void n.offsetWidth; n.classList.add('show'); }
 }
 function rvTag(on, host){

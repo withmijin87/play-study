@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@800;900&family=Noto+Serif+KR:wght@700&family=Gochi+Hand&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -24,6 +24,7 @@
       <button class="gtab" role="tab" data-g="balloon" aria-selected="false">🎈<br>풍선</button>
       <button class="gtab" role="tab" data-g="tower" aria-selected="false">🧱<br>블록</button>
       <button class="gtab" role="tab" data-g="match" aria-selected="false">🔗<br>짝 찾기</button>
+      <button class="gtab" role="tab" data-g="snake" aria-selected="false">🐍<br>꼬마 뱀</button>
     </div>
     <div class="acct" id="acct"><span class="acct-name" id="acctName">👤 손님</span><button class="acct-btn ev-btn" id="btnEvent" hidden>🎁</button><button class="acct-btn" id="btnRv" title="오답노트">📒</button><button class="acct-btn inst-btn" id="btnInstall" hidden>📲 앱 설치</button><button class="acct-btn" id="btnStats" hidden>📈 통계</button><button class="acct-btn" id="btnRec" hidden>📊 내 기록</button><button class="acct-btn" id="btnLogin">로그인</button></div>
     <div class="tabs" role="tablist">
@@ -88,7 +89,7 @@
     <p class="rules" id="rules" hidden>정답을 맞히면 한 칸 올라가요. 위쪽 시간 막대가 다 줄어들면 떨어져요! 틀리면 시간이 줄어들어요.</p>
     <p class="hint" id="hint"></p>
     <button class="big push" id="startBtn">계단 오르기 ▶</button>
-    <div class="app-ver">v15</div>
+    <div class="app-ver">v16</div>
   </section>
 
   <!-- GAME -->
@@ -154,6 +155,30 @@
       <div class="mcol" id="mRight"></div>
       <svg class="mlines" id="mLines"></svg>
       <div class="bnote" id="mNote"></div>
+    </div>
+  </section>
+
+  <!-- SNAKE GAME -->
+  <section id="sgame" hidden>
+    <div class="bhud">
+      <div class="hearts" id="sHearts"></div>
+      <div class="items inline small" id="itemsSn"></div>
+      <div class="bscore"><span id="sScore">0</span><small>점</small></div>
+      <div class="slen">🐍<b id="sLen">4</b></div>
+      <button class="quit2" id="sQuit">그만</button>
+    </div>
+    <div class="bprompt" id="sPrompt"></div>
+    <div class="sboard" id="sBoard">
+      <canvas id="sCv"></canvas>
+      <div class="bcombo" id="sCombo"></div>
+      <div class="bnote" id="sNote"></div>
+      <div class="itoast" id="toastSn"></div>
+    </div>
+    <div class="spad" id="sPad">
+      <button class="sp-b" data-d="left" aria-label="왼쪽">◀</button>
+      <button class="sp-b" data-d="up" aria-label="위">▲</button>
+      <button class="sp-b" data-d="down" aria-label="아래">▼</button>
+      <button class="sp-b" data-d="right" aria-label="오른쪽">▶</button>
     </div>
   </section>
 
@@ -257,14 +282,15 @@
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/config.js?v=15"></script>
-<script src="js/data-words.js?v=15"></script>
-<script src="js/data-hanja.js?v=15"></script>
-<script src="js/game.js?v=15"></script>
-<script src="js/review.js?v=15"></script>
-<script src="js/skin.js?v=15"></script>
-<script src="js/login.js?v=15"></script>
-<script src="js/event.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/data-words.js?v=16"></script>
+<script src="js/data-hanja.js?v=16"></script>
+<script src="js/game.js?v=16"></script>
+<script src="js/snake.js?v=16"></script>
+<script src="js/review.js?v=16"></script>
+<script src="js/skin.js?v=16"></script>
+<script src="js/login.js?v=16"></script>
+<script src="js/event.js?v=16"></script>
 <script>
 /* PWA: 앱 설치 + 오프라인 저장 */
 (function(){

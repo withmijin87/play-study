@@ -146,7 +146,7 @@ $('lgGo').onclick=async function(){
   $('lgGo').disabled=false;
 };
 var REC_KINDS=[['word','영어'],['math','수학'],['frac','분수'],['clock','시계'],['money','돈'],['length','길이'],['hanja','한자']];
-var REC_GAMES=[['stairs','🪜 계단','층'],['balloon','🎈 풍선','점'],['tower','🧱 블록','층'],['match','🔗 짝','']];
+var REC_GAMES=[['stairs','🪜 계단','층'],['balloon','🎈 풍선','점'],['tower','🧱 블록','층'],['match','🔗 짝',''],['snake','🐍 뱀','점']];
 $('btnRec').onclick=function(){
   var h='<table><tr><th>과목</th>'+REC_GAMES.map(function(g){ return '<th>'+g[1]+'</th>'; }).join('')+'</tr>';
   REC_KINDS.forEach(function(k){
@@ -174,11 +174,11 @@ function statInc(f){
 function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function tsDate(t){ return t && t.toDate ? t.toDate() : (typeof t==='number' ? new Date(t) : null); }
 function fmtDT(d){ return d ? (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') : '-'; }
-var GNAME={stairs:'🪜 계단',balloon:'🎈 풍선',tower:'🧱 블록',match:'🔗 짝'};
+var GNAME={stairs:'🪜 계단',balloon:'🎈 풍선',tower:'🧱 블록',match:'🔗 짝',snake:'🐍 뱀'};
 var KNAME={word:'영어',math:'수학',frac:'분수',clock:'시계',money:'돈',length:'길이',hanja:'한자'};
 function fmtAge(a){ return a>=99?'어른':a>=11?'11살+':a+'살'; }
 function fmtBirth(b){ b=String(b||''); if(b.length===8) b=b.slice(4); return b.length===4 ? '('+(+b.slice(0,2))+'/'+(+b.slice(2))+')' : ''; }
-function fmtScore(g,v){ return g==='match' ? fmtTime(v) : v+(g==='balloon'?'점':'층'); }
+function fmtScore(g,v){ return g==='match' ? fmtTime(v) : v+((g==='balloon'||g==='snake')?'점':'층'); }
 var STATS_DAYS=30;
 async function openStats(){
   $('statsModal').hidden=false; $('statsBody').textContent='불러오는 중…';
